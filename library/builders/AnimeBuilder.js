@@ -2,6 +2,14 @@ import {Anime} from "../models/Anime.js";
 
 export const ANIME_TYPES = ['series', 'movie', 'ova'];
 
+export class AnimeValidationError extends Error {
+    constructor(field, message) {
+        super(message);
+        this.name = 'AnimeValidationError';
+        this.field = field;
+    }
+}
+
 /**
  * Патерн "Будівельник".
  * Аніме має багато необов'язкових полів, тому об'єкт складається покроково,
@@ -51,23 +59,23 @@ export class AnimeBuilder {
     build() {
         const d = this.#data;
         if (!d.title) {
-            throw new Error('Вкажіть назву аніме');
+            throw new AnimeValidationError('title', 'Вкажіть назву аніме');
         }
         if (!ANIME_TYPES.includes(d.type)) {
-            throw new Error('Невідомий тип аніме');
+            throw new AnimeValidationError('type', 'Невідомий тип аніме');
         }
         if (!Number.isInteger(d.year) || d.year < 1917 || d.year > 2100) {
-            throw new Error('Рік має бути цілим числом від 1917 до 2100');
+            throw new AnimeValidationError('year', 'Рік має бути цілим числом від 1917 до 2100');
         }
         if (d.type === 'movie') {
             if (!Number.isInteger(d.duration) || d.duration <= 0) {
-                throw new Error('Для фільму вкажіть тривалість у хвилинах');
+                throw new AnimeValidationError('duration', 'Для фільму вкажіть тривалість у хвилинах');
             }
         } else if (!Number.isInteger(d.episodes) || d.episodes <= 0) {
-            throw new Error('Вкажіть кількість епізодів');
+            throw new AnimeValidationError('episodes', 'Вкажіть кількість епізодів');
         }
         if (d.score !== undefined && (Number.isNaN(d.score) || d.score < 0 || d.score > 10)) {
-            throw new Error('Оцінка має бути від 0 до 10');
+            throw new AnimeValidationError('score', 'Оцінка має бути від 0 до 10');
         }
         return new Anime({
             title: d.title,

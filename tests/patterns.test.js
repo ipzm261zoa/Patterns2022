@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Catalog} from '../library/store/Catalog.js';
-import {AnimeBuilder} from '../library/builders/AnimeBuilder.js';
+import {AnimeBuilder, AnimeValidationError} from '../library/builders/AnimeBuilder.js';
 import {Anime} from '../library/models/Anime.js';
 import {creatorFor} from '../library/creators/creatorFor.js';
 import {SeriesCard} from '../library/elements/SeriesCard.js';
@@ -57,6 +57,19 @@ test('будівельник: відхиляє некоректні дані', (
     assert.throws(() => series().setEpisodes(0).build(), /епізодів/);
     assert.throws(() => series().setScore(11).build(), /Оцінка/);
     assert.throws(() => series().setScore('x').build(), /Оцінка/);
+});
+
+test('будівельник: помилка вказує, яке поле некоректне', () => {
+    const cases = [
+        [() => new AnimeBuilder().setType('series').setYear(2000).setEpisodes(1), 'title'],
+        [() => series().setYear(1800), 'year'],
+        [() => series().setEpisodes(0), 'episodes'],
+        [() => new AnimeBuilder().setTitle('X').setType('movie').setYear(2000), 'duration'],
+        [() => series().setScore(11), 'score']
+    ];
+    for (const [make, field] of cases) {
+        assert.throws(() => make().build(), (error) => error instanceof AnimeValidationError && error.field === field);
+    }
 });
 
 test('прототип: clone створює незалежну копію', () => {
