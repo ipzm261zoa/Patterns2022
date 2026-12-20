@@ -4,37 +4,95 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Patterns2022: каталог аніме</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=Righteous&display=swap">
     <link rel="stylesheet" href="style.css" />
     <script src="script.js" type="module"></script>
 </head>
 <body>
-<header>
-    <h1>Каталог аніме</h1>
+<div class="run-warning" id="run-warning" role="alert" hidden>
+    <strong>Сторінку відкрито як файл, тому JavaScript не працює.</strong>
+    Браузер не завантажує модулі з адреси file://. Запустіть у папці проєкту команду
+    <code>npm start</code> і відкрийте <a href="http://localhost:8000">http://localhost:8000</a>.
+</div>
+<noscript>
+    <div class="run-warning">Для роботи каталогу потрібно увімкнути JavaScript.</div>
+</noscript>
+<a class="skip-link" href="#catalog">Перейти до каталогу</a>
+<header class="site-header">
+    <div class="brand">
+        <span class="brand-mark" aria-hidden="true">ア</span>
+        <div>
+            <h1>Каталог аніме</h1>
+            <p class="brand-sub">Patterns2022 · породжуючі патерни на JavaScript</p>
+        </div>
+    </div>
     <div id="toolbar"></div>
 </header>
 <main>
-    <form id="add-form">
-        <h2>Додати аніме</h2>
-        <label>Назва <input name="title" required></label>
-        <label>Тип
-            <select name="type">
+    <form id="add-form" novalidate aria-labelledby="form-title">
+        <h2 id="form-title">Додати аніме</h2>
+        <div class="field" data-field="title">
+            <label for="f-title">Назва</label>
+            <input id="f-title" name="title" autocomplete="off" aria-describedby="e-title">
+            <p class="field-error" id="e-title"></p>
+        </div>
+        <div class="field" data-field="type">
+            <label for="f-type">Тип</label>
+            <select id="f-type" name="type" aria-describedby="e-type">
                 <option value="series">Серіал</option>
                 <option value="movie">Фільм</option>
                 <option value="ova">OVA</option>
             </select>
-        </label>
-        <label>Рік <input name="year" type="number" min="1917" max="2100" required></label>
-        <label data-for="episodes">Епізодів <input name="episodes" type="number" min="1"></label>
-        <label data-for="duration" hidden>Тривалість, хв <input name="duration" type="number" min="1"></label>
-        <label>Жанри через кому <input name="genres"></label>
-        <label>Оцінка 0-10 <input name="score" type="number" min="0" max="10" step="0.1"></label>
-        <button type="submit">Додати</button>
-        <p id="form-error" role="alert"></p>
+            <p class="field-error" id="e-type"></p>
+        </div>
+        <div class="field-row">
+            <div class="field" data-field="year">
+                <label for="f-year">Рік</label>
+                <input id="f-year" name="year" type="number" inputmode="numeric" min="1917" max="2100" aria-describedby="e-year">
+                <p class="field-error" id="e-year"></p>
+            </div>
+            <div class="field" data-field="episodes">
+                <label for="f-episodes">Епізодів</label>
+                <input id="f-episodes" name="episodes" type="number" inputmode="numeric" min="1" aria-describedby="e-episodes">
+                <p class="field-error" id="e-episodes"></p>
+            </div>
+            <div class="field" data-field="duration" hidden>
+                <label for="f-duration">Хвилин</label>
+                <input id="f-duration" name="duration" type="number" inputmode="numeric" min="1" aria-describedby="e-duration">
+                <p class="field-error" id="e-duration"></p>
+            </div>
+        </div>
+        <div class="field" data-field="genres">
+            <label for="f-genres">Жанри</label>
+            <input id="f-genres" name="genres" autocomplete="off" aria-describedby="h-genres">
+            <p class="field-hint" id="h-genres">Через кому, наприклад: драма, фентезі</p>
+        </div>
+        <div class="field" data-field="score">
+            <label for="f-score">Оцінка <span class="optional">необов'язково</span></label>
+            <input id="f-score" name="score" type="number" inputmode="decimal" min="0" max="10" step="0.1" aria-describedby="h-score e-score">
+            <p class="field-hint" id="h-score">Від 0 до 10</p>
+            <p class="field-error" id="e-score"></p>
+        </div>
+        <button type="submit" class="submit">Додати в каталог</button>
+        <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
     </form>
-    <section>
-        <p id="counter"></p>
+    <section id="catalog" class="catalog" aria-labelledby="catalog-title" tabindex="-1">
+        <div class="catalog-head">
+            <h2 id="catalog-title">Ваш каталог</h2>
+            <p id="counter" role="status" aria-live="polite"></p>
+        </div>
         <div id="list"></div>
     </section>
 </main>
+<script>
+    if (location.protocol === 'file:') {
+        document.getElementById('run-warning').hidden = false;
+        document.getElementById('add-form').addEventListener('submit', function (event) {
+            event.preventDefault();
+        });
+    }
+</script>
 </body>
 </html>

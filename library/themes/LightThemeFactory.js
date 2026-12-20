@@ -7,8 +7,8 @@ export class LightThemeFactory extends ThemeFactory {
         return 'light';
     }
 
-    createButton(label, onClick) {
-        const button = new LightButton({label, onClick});
+    createButton(label, onClick, options = {}) {
+        const button = new LightButton({label, onClick, ...options});
         button.build();
         return button.getDOMElement();
     }

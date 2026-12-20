@@ -7,8 +7,8 @@ export class DarkThemeFactory extends ThemeFactory {
         return 'dark';
     }
 
-    createButton(label, onClick) {
-        const button = new DarkButton({label, onClick});
+    createButton(label, onClick, options = {}) {
+        const button = new DarkButton({label, onClick, ...options});
         button.build();
         return button.getDOMElement();
     }

@@ -1,32 +1,48 @@
 import {Catalog} from "./library/store/Catalog.js";
-import {AnimeBuilder} from "./library/builders/AnimeBuilder.js";
+import {AnimeBuilder, AnimeValidationError} from "./library/builders/AnimeBuilder.js";
 import {creatorFor} from "./library/creators/creatorFor.js";
 import {LightThemeFactory} from "./library/themes/LightThemeFactory.js";
 import {DarkThemeFactory} from "./library/themes/DarkThemeFactory.js";
 
 const catalog = Catalog.getInstance();
 const themes = {light: new LightThemeFactory(), dark: new DarkThemeFactory()};
-let theme = themes.light;
+let theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? themes.dark : themes.light;
 
 const list = document.getElementById('list');
 const toolbar = document.getElementById('toolbar');
 const counter = document.getElementById('counter');
 const form = document.getElementById('add-form');
-const formError = document.getElementById('form-error');
+const catalogSection = document.getElementById('catalog');
+const formStatus = document.getElementById('form-status');
+const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+function revealCard(id) {
+    const card = list.querySelector(`[data-id="${id}"]`);
+    if (!card) {
+        return;
+    }
+    card.classList.add('card-new');
+    card.scrollIntoView({block: 'nearest', behavior: reduceMotion.matches ? 'auto' : 'smooth'});
+    setTimeout(() => card.classList.remove('card-new'), 2000);
+}
 
 function onClone(id) {
     const copy = catalog.findById(id).clone();
     copy.title = `${copy.title} (копія)`;
     catalog.add(copy);
+    revealCard(copy.id);
+    list.querySelector(`[data-id="${copy.id}"] .btn`)?.focus({preventScroll: true});
 }
 
 function onRemove(id) {
     catalog.remove(id);
+    catalogSection.focus();
 }
 
 function toggleTheme() {
     theme = theme === themes.light ? themes.dark : themes.light;
     render(catalog.all());
+    toolbar.querySelector('.btn').focus();
 }
 
 function pluralRecords(n) {
@@ -42,10 +58,20 @@ function render(items) {
     document.body.dataset.theme = theme.name;
     toolbar.replaceChildren(theme.createButton(
         theme === themes.light ? 'Темна тема' : 'Світла тема',
-        toggleTheme
+        toggleTheme,
+        {ariaLabel: theme === themes.light ? 'Увімкнути темну тему' : 'Увімкнути світлу тему'}
     ));
-    counter.textContent = `У каталозі ${items.length} ${pluralRecords(items.length)}`;
+    const count = `У каталозі ${items.length} ${pluralRecords(items.length)}`;
+    if (counter.textContent !== count) {
+        counter.textContent = count;
+    }
     list.replaceChildren();
+    if (items.length === 0) {
+        list.append(Object.assign(document.createElement('p'), {
+            className: 'empty',
+            textContent: 'Каталог порожній. Додайте перше аніме через форму.'
+        }));
+    }
     items.forEach((anime) => {
         creatorFor(anime.type).createAndAppendTo(list, {anime, theme, onClone, onRemove});
     });
@@ -53,11 +79,34 @@ function render(items) {
 
 function syncTypeFields() {
     const isMovie = form.elements.type.value === 'movie';
-    form.querySelector('[data-for="episodes"]').hidden = isMovie;
-    form.querySelector('[data-for="duration"]').hidden = !isMovie;
+    form.querySelector('[data-field="episodes"]').hidden = isMovie;
+    form.querySelector('[data-field="duration"]').hidden = !isMovie;
 }
 
-form.elements.type.addEventListener('change', syncTypeFields);
+function clearFieldError(field) {
+    const input = form.elements[field];
+    const error = document.getElementById(`e-${field}`);
+    if (input && error) {
+        input.removeAttribute('aria-invalid');
+        error.textContent = '';
+    }
+}
+
+function showFieldError(field, message) {
+    const input = form.elements[field];
+    document.getElementById(`e-${field}`).textContent = message;
+    input.setAttribute('aria-invalid', 'true');
+    input.focus();
+}
+
+form.elements.type.addEventListener('change', () => {
+    syncTypeFields();
+    ['episodes', 'duration'].forEach(clearFieldError);
+});
+form.addEventListener('input', (event) => {
+    clearFieldError(event.target.name);
+    formStatus.textContent = '';
+});
 
 form.addEventListener('submit', (event) => {
     event.preventDefault();
@@ -75,13 +124,20 @@ form.addEventListener('submit', (event) => {
     if (f.score.value !== '') {
         builder.setScore(f.score.value);
     }
+    ['title', 'type', 'year', 'episodes', 'duration', 'score'].forEach(clearFieldError);
+    formStatus.textContent = '';
     try {
-        catalog.add(builder.build());
-        formError.textContent = '';
+        const anime = catalog.add(builder.build());
         form.reset();
         syncTypeFields();
+        formStatus.textContent = `«${anime.title}» додано до каталогу`;
+        f.title.focus({preventScroll: true});
+        revealCard(anime.id);
     } catch (error) {
-        formError.textContent = error.message;
+        if (!(error instanceof AnimeValidationError)) {
+            throw error;
+        }
+        showFieldError(error.field, error.message);
     }
 });
 
